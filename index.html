@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d0b">
+<title>Sharekati Loans</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d0b;color:#f4f7f5;font-family:Arial,sans-serif}
+header{background:#101a14;padding:16px;border-bottom:1px solid #293d30;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h2{margin:0;color:#42d77b}
+nav{display:flex;gap:7px;flex-wrap:wrap}
+button{background:#20a85a;color:white;border:0;padding:11px 14px;border-radius:8px;font-weight:bold;cursor:pointer;margin:3px}
+button:disabled{opacity:.5;cursor:not-allowed}
+.secondary{background:#26352b}.danger{background:#a93636}
+main{max-width:850px;margin:24px auto;padding:0 14px}
+.card{background:#111a14;border:1px solid #293d30;border-radius:12px;padding:18px;margin-bottom:15px}
+h1{font-size:25px}h3{color:#51d982}
+p{line-height:1.5;color:#c5d0c8}
+input,select,textarea{width:100%;padding:12px;margin:7px 0 14px;background:#080e0a;color:white;border:1px solid #35483a;border-radius:7px;font-size:15px}
+input[type=file]{padding:9px}
+label{display:block;color:#d9e6dc;font-size:14px}
+.amount{font-size:25px;color:#4be084;font-weight:bold}
+.stat{display:inline-block;background:#17251b;border:1px solid #304b37;padding:12px;border-radius:8px;margin:4px}
+.status{display:inline-block;background:#283b2d;padding:5px 9px;border-radius:20px;font-size:12px;color:#9ef0b7}
+.notice{padding:12px;background:#17251b;border-left:3px solid #36c96f;border-radius:5px;margin:12px 0}
+hr{border:0;border-top:1px solid #2b3b30;margin:18px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:0}
+.hidden{display:none!important}
+table{width:100%;border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}
+td,th{text-align:left;padding:10px;border-bottom:1px solid #304035;white-space:nowrap}
+.small{font-size:12px;color:#aebbb2}
+.msg{padding:10px;border-radius:7px;background:#17251b;margin:10px 0;white-space:pre-wrap}
+.method-option{display:flex;align-items:center;gap:10px;background:#17251b;border:1px solid #304b37;padding:12px;border-radius:8px;margin:7px 0;cursor:pointer}
+.method-option input{width:auto;margin:0;accent-color:#42d77b}
+.preview{display:block;width:100%;max-height:620px;object-fit:contain;background:#fff;border:1px solid #ddd;border-radius:8px;margin:12px 0}
+.document-frame{width:100%;height:620px;background:#fff;border:1px solid #ddd;border-radius:8px;margin:12px 0}
+a{color:#51d982;overflow-wrap:anywhere}
+@media(max-width:500px){header{align-items:flex-start}nav{width:100%}nav button{flex:1;padding:10px 5px}main{margin-top:15px}.card{padding:14px}.document-frame{height:480px}}
+
+/* Sharekati admin workspace — responsive layout inspired by the 24hrs Forex Trader panel */
+.admin-workspace{max-width:1400px;margin:18px auto;padding:0 14px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:16px;align-items:start}
+.admin-sidebar{position:sticky;top:12px;background:#101a14;border:1px solid #293d30;border-radius:14px;padding:15px;min-height:calc(100vh - 36px)}
+.admin-brand{display:flex;align-items:center;gap:10px;padding:8px 5px 18px;border-bottom:1px solid #293d30;color:#fff}
+.admin-brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:11px;background:#20a85a;font-size:22px;font-weight:800}
+.admin-brand strong{display:block;color:#53df88;font-size:17px}.admin-brand small{display:block;color:#9eafa3;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+.admin-side-label{font-size:10px;color:#819488;letter-spacing:1.4px;margin:20px 8px 9px;font-weight:800}
+.admin-side-nav{display:grid;gap:5px}.admin-side-nav button{width:100%;margin:0;text-align:left;background:transparent;color:#b9c9be;padding:12px;border-radius:9px;font-size:13px}.admin-side-nav button.active,.admin-side-nav button:hover{background:#1b3022;color:#62e38e}.admin-side-nav button span{display:inline-block;width:25px;font-size:16px}
+.admin-side-foot{margin-top:25px;padding:12px 8px;color:#8fa397;font-size:11px;border-top:1px solid #293d30}
+.admin-main{min-width:0}.admin-topbar{background:#101a14;border:1px solid #293d30;border-radius:14px;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.admin-title{font-size:21px;font-weight:800;color:#f4fff6}.admin-subtitle{font-size:12px;color:#91a699;margin-top:5px}.admin-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.admin-badge{background:#183b27;color:#7aefa2;border:1px solid #286a42;padding:7px 10px;border-radius:30px;font-size:11px;font-weight:800}
+.admin-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}.admin-stat-card{background:#111d15;border:1px solid #293d30;border-radius:12px;padding:15px;min-width:0}.admin-stat-card span{display:block;color:#9eb0a3;font-size:11px}.admin-stat-card strong{display:block;color:#f4fff6;font-size:24px;margin:8px 0 4px;overflow-wrap:anywhere}.admin-stat-card small{color:#6fc98a;font-size:10px}
+.admin-panel{display:none}.admin-panel.active{display:block}.admin-panel .card{margin-bottom:14px}.admin-panel h3{margin-top:0}.admin-search-row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.admin-search-row input{flex:1;min-width:190px}.admin-table-wrap{width:100%;overflow:auto;border:1px solid #293d30;border-radius:10px;margin-top:12px}.admin-table{width:100%;border-collapse:collapse;min-width:680px;font-size:12px}.admin-table th{background:#18271d;color:#a8c4b0;font-size:10px;text-transform:uppercase;letter-spacing:.7px}.admin-table td,.admin-table th{padding:12px 10px;border-bottom:1px solid #26382c;text-align:left;vertical-align:middle}.admin-table td{color:#d8e4db}.admin-table tr:last-child td{border-bottom:0}.admin-role{display:inline-block;padding:4px 8px;border-radius:20px;background:#1c3525;color:#85e9a5;font-size:10px;text-transform:uppercase}.admin-uid{font-family:monospace;color:#9eb4a4;font-size:10px}.admin-action{padding:7px 9px;font-size:11px;margin:2px}.admin-empty{padding:18px;text-align:center;color:#94a99a}.admin-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.admin-detail-item{background:#0d160f;border:1px solid #293d30;border-radius:9px;padding:11px;min-width:0}.admin-detail-item small{display:block;color:#8fa394;font-size:10px;margin-bottom:5px}.admin-detail-item strong{display:block;color:#eff8f1;font-size:13px;overflow-wrap:anywhere}.admin-section-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:850px){.admin-workspace{grid-template-columns:1fr}.admin-sidebar{position:static;min-height:0;padding:10px}.admin-brand{padding:4px 5px 10px}.admin-side-label,.admin-side-foot{display:none}.admin-side-nav{display:flex;overflow-x:auto;padding-top:9px}.admin-side-nav button{width:auto;white-space:nowrap;flex:0 0 auto;padding:10px}.admin-side-nav button span{width:auto;margin-right:5px}.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.admin-workspace{padding:0 8px;margin:10px auto;gap:9px}.admin-topbar{padding:13px}.admin-title{font-size:18px}.admin-stat-card{padding:11px}.admin-stat-card strong{font-size:20px}.admin-detail-grid{grid-template-columns:1fr}.admin-panel .card{padding:13px}}
+
+
+/* Sharekati premium admin interface refinements */
+body:has(#adminPage:not(.hidden)){background:#080d0a}
+body:has(#adminPage:not(.hidden))>header{display:none}
+main:has(#adminPage:not(.hidden)){width:100%;max-width:none;margin:0;padding:0}
+#adminPage{width:100%;}
+.admin-workspace{max-width:1500px;grid-template-columns:252px minmax(0,1fr);gap:18px;margin:18px auto;padding:0 18px}
+.admin-sidebar{background:linear-gradient(180deg,#111d15,#0c140f);box-shadow:0 16px 42px #0005;border-color:#263b2c;min-height:calc(100vh - 40px)}
+.admin-brand-mark{box-shadow:0 7px 20px #20a85a44;background:linear-gradient(135deg,#28c76f,#147a40)}
+.admin-topbar{background:linear-gradient(115deg,#14251a,#101a14 70%);border-color:#2d4734;box-shadow:0 12px 30px #0003;min-height:88px}
+.admin-stat-card{background:linear-gradient(145deg,#142219,#101812);border-color:#2c4533;box-shadow:0 8px 22px #0002;position:relative;overflow:hidden}
+.admin-stat-card:after{content:"";position:absolute;right:-24px;top:-32px;width:90px;height:90px;border-radius:50%;background:#39c87512}
+.admin-stat-card strong{font-size:27px;letter-spacing:-.5px}
+.admin-panel .card{background:linear-gradient(145deg,#121e16,#0e1711);border-color:#2b4030;box-shadow:0 12px 28px #0002}
+.admin-side-nav button{border:1px solid transparent;transition:.18s ease}
+.admin-side-nav button.active{border-color:#2a6840;box-shadow:inset 3px 0 #4ade80}
+.admin-table-wrap{background:#0c150f}
+.admin-pipeline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}.admin-pipeline>div{display:grid;grid-template-columns:1fr auto;gap:7px;color:#a8b9ad;font-size:12px}.admin-pipeline b{color:#eff8f1}.admin-pipeline i{grid-column:1/-1;height:8px;border-radius:20px;background:#26392c;overflow:hidden}.admin-pipeline em{display:block;height:100%;width:0;background:linear-gradient(90deg,#1b9951,#62e38e);border-radius:20px}@media(max-width:480px){.admin-pipeline{grid-template-columns:1fr}}
+.admin-table th{position:sticky;top:0;z-index:1}
+@media(max-width:850px){.admin-workspace{grid-template-columns:1fr}.admin-sidebar{min-height:auto}.admin-side-nav{gap:4px}.admin-side-nav button{border:1px solid #25392b}}
+
+
+
+/* Final responsive sizing and usability pass */
+:root{color-scheme:dark;--page:#090d0b;--panel:#111a14;--line:#293d30;--green:#20a85a;--green-bright:#51d982}
+html{min-width:320px;scroll-behavior:smooth}
+body{min-height:100vh;overflow-x:hidden;font-size:15px;line-height:1.45;-webkit-text-size-adjust:100%}
+header{padding:14px clamp(12px,3vw,28px)}
+header h2{font-size:clamp(17px,2.2vw,22px);letter-spacing:.25px}
+main{width:min(100% - 24px,900px);margin:22px auto;padding:0}
+.card{padding:clamp(14px,2.4vw,22px);border-radius:14px;margin-bottom:14px;min-width:0}
+h1{font-size:clamp(23px,4vw,32px);line-height:1.2;margin:8px 0 12px}
+h2{font-size:clamp(20px,3vw,26px);line-height:1.25}
+h3{font-size:clamp(17px,2.5vw,20px);line-height:1.3}
+p{margin:8px 0 12px}
+button{min-height:42px;padding:10px 15px;margin:3px 3px 3px 0;border-radius:9px;font-size:14px;line-height:1.25;white-space:normal}
+input,select,textarea{min-height:45px;padding:11px 12px;margin:6px 0 13px;border-radius:9px;font:inherit;font-size:16px;line-height:1.35}
+textarea{min-height:88px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid #51d982;outline-offset:2px}
+input[type=checkbox],input[type=radio]{accent-color:#42d77b}
+label{font-size:13px;font-weight:600;margin-top:5px}
+.amount{font-size:clamp(22px,4vw,29px);line-height:1.25;overflow-wrap:anywhere}
+.notice,.msg{overflow-wrap:anywhere}
+.row{align-items:center}
+.stat{max-width:100%;overflow-wrap:anywhere}
+table{display:table;overflow:visible}
+.admin-workspace{width:min(100% - 24px,1500px)}
+.admin-main,.admin-panel,.admin-panel .card,.admin-table-wrap{min-width:0}
+.admin-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-table{display:table;min-width:680px}
+.admin-topbar{gap:10px}
+.admin-stat-card strong{font-size:clamp(20px,2.2vw,27px)}
+.admin-action{min-height:36px;padding:7px 9px}
+.method-option{min-height:46px;align-items:center}
+.method-option input{flex:0 0 auto;min-height:auto}
+#registerPage .card,#loginPage .card,#adminLoginPage .card{max-width:560px;margin-left:auto;margin-right:auto}
+#registerPage input,#loginPage input,#adminLoginPage input{margin-bottom:14px}
+#registerButton,#loginPage button:first-of-type,#adminLoginPage button{min-width:120px}
+#customerWelcome{overflow-wrap:anywhere}
+#customerOverview{display:flex;flex-wrap:wrap;gap:7px}
+#customerOverview .stat{flex:1 1 125px;margin:0}
+#feePaymentBox .notice{min-width:0}
+#feePaymentBox span,#feePaymentBox b{overflow-wrap:anywhere}
+@media(max-width:850px){
+ .admin-workspace{width:calc(100% - 16px);padding:0;margin:10px auto;gap:10px}
+ .admin-sidebar{overflow:hidden}
+ .admin-side-nav{padding-bottom:5px;scrollbar-width:thin}
+ .admin-side-nav button{min-height:40px}
+ .admin-topbar{align-items:flex-start}
+ .admin-top-actions{margin-left:auto}
+}
+@media(max-width:600px){
+ body{font-size:14px}
+ header{padding:12px;gap:8px}
+ header h2{font-size:17px}
+ nav{gap:5px}
+ nav button{font-size:12px;min-height:40px;padding:9px 7px}
+ main{width:calc(100% - 18px);margin:12px auto}
+ .card{padding:14px;margin-bottom:10px;border-radius:12px}
+ button{min-height:42px;padding:10px 12px;font-size:13px}
+ .row{gap:6px}
+ .row>*{min-width:0}
+ .row button{width:100%}
+ .admin-topbar{padding:12px}
+ .admin-title{font-size:17px}
+ .admin-subtitle{max-width:260px;line-height:1.4}
+ .admin-stat-grid{gap:7px}
+ .admin-stat-card{padding:10px}
+ .admin-stat-card strong{font-size:19px}
+ .admin-stat-card span{font-size:10px}
+ .admin-stat-card small{font-size:9px}
+ .admin-panel .card{padding:12px}
+ .admin-search-row input{min-width:100%}
+ .admin-detail-grid{grid-template-columns:1fr}
+ .admin-table{min-width:650px}
+ .document-frame{height:430px}
+}
+@media(max-width:360px){
+ main{width:calc(100% - 14px)}
+ .card{padding:11px}
+ nav button{font-size:11px;padding:8px 5px}
+ .admin-stat-card strong{font-size:17px}
+ .admin-badge{font-size:9px;padding:6px 8px}
+ .admin-top-actions button{padding:8px 9px}
+}
+
+</style>
+</head>
+<body>
+<header>
+<h2>SHAREKATI LOANS</h2>
+<nav>
+<button class="secondary" onclick="home()">Home</button>
+<button class="secondary" onclick="showLogin()">Customer Login</button>
+<button class="secondary" onclick="showAdminLogin()">Admin</button>
+</nav>
+</header>
+<main>
+<section id="homePage">
+<div class="card">
+<h1>Simple. Flexible. Accessible.</h1>
+<p>Sharekati Loans provides a simple and accessible loan process. Applicants must provide registration details matching their official identification document. Identity verification is required.</p>
+<button onclick="showRegister()">Create account</button>
+<button class="secondary" onclick="showLogin()">Customer Login</button>
+</div>
+<div class="card">
+<h3>Application process</h3>
+<p>1. Register with your name, email, phone number and country.</p><p>2. Choose your loan and repayment period in your dashboard.</p><p>3. Select a payment method and submit the 29% qualification fee.</p><p>4. After payment is confirmed, submit your ID for KYC.</p><p>5. Track your application and withdrawal from your dashboard.</p>
+</div>
+</section>
+
+<section id="registerPage" class="hidden"><div class="card">
+<button class="secondary" onclick="home()">← Back</button><h2>Create customer account</h2>
+<label>Full name as shown on ID</label><input id="regName" autocomplete="name" required>
+<label>Email address</label><input id="regEmail" type="email" autocomplete="email" required>
+<label>Phone number</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="tel" required>
+<label>Country</label><select id="regCountry" required><option value="">Choose your country</option><option value="Uganda">🇺🇬 Uganda</option><option value="South Sudan">🇸🇸 South Sudan</option><option value="Somalia">🇸🇴 Somalia</option></select>
+<label>Username (optional)</label><input id="regUsername" autocomplete="username">
+<label>Password</label><input id="regPassword" type="password" autocomplete="new-password" minlength="8" required>
+<label>Confirm password</label><input id="regConfirm" type="password" autocomplete="new-password" minlength="8" required>
+<button id="registerButton" onclick="register()">Create account</button><p id="registerMessage" class="msg"></p>
+</div></section>
+
+<section id="loginPage" class="hidden"><div class="card">
+<h2>Customer Login</h2>
+<label>Email address</label><input id="loginEmail" type="email" autocomplete="email" required>
+<label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+<label>Select your registered country</label>
+<select id="loginCountry" required><option value="">Choose your country</option><option value="Uganda">🇺🇬 Uganda</option><option value="South Sudan">🇸🇸 South Sudan</option><option value="Somalia">🇸🇴 Somalia</option></select>
+<p class="small">Choose the same country you selected when creating your account.</p>
+<button onclick="customerLogin()">Login</button><button class="secondary" onclick="forgotPassword()">Forgot password?</button>
+<p id="loginMessage" class="msg"></p>
+</div></section>
+
+<section id="customerPage" class="hidden">
+<div id="customerKycStage" class="card hidden"><h3>Step 3 — Identity verification (KYC)</h3><p>Your qualification payment has been confirmed. Submit your legal name and ID document below.</p><label>Legal full name (must match your ID)</label><input id="kycLegalName" autocomplete="name" placeholder="Enter your legal name as printed on ID"><label>ID type</label><select id="idType"><option value="">Select ID type</option><option>National ID</option><option>Passport</option><option>Driver's License</option></select><label>ID number</label><input id="idNumber" placeholder="Enter ID number"><label>Upload ID document (image or PDF, max 5MB)</label><input id="idFile" type="file" accept="image/*,.pdf,application/pdf"><button id="kycSubmitButton" onclick="submitKyc()">Submit KYC</button><p id="kycMessage" class="msg"></p></div>
+<div class="card"><div class="row"><div><h2 id="customerWelcome"></h2><p id="customerCountry"></p></div><div><button class="secondary" onclick="customerLogout()">Logout</button></div></div><div id="customerOverview"></div></div>
+
+<div id="loanSelectionPanel" class="card hidden">
+<h3>Choose your loan</h3><label>Country</label><select id="loanCountry" onchange="loanCountryChanged()"><option value="">Select country</option><option value="Uganda">Uganda</option><option value="South Sudan">South Sudan</option><option value="Somalia">Somalia</option></select>
+<p id="loanMinimum"></p><label>Loan amount</label><input id="loanAmount" type="number" min="1" placeholder="Enter loan amount">
+<div class="notice"><p>Qualification fee — 29% of your selected loan</p><div class="amount" id="feePreview">0</div><p>Interest: 0%</p><p>Repayment period: <b id="daysPreview">67 days</b></p><hr>
+<p>Daily loan issuance limit: <b>USD 1,100</b></p><p>Already issued today: <b id="issuedToday">USD 0.00</b></p><p>Remaining daily capacity: <b id="remainingToday">USD 1,100.00</b></p><p>Maximum loan available today: <b id="loanMaximum">Select a country</b></p><p id="loanLimitMessage" class="msg"></p></div>
+<button id="applyLoanButton" onclick="applyForLoan()" disabled>Submit loan application</button><p id="loanMessage" class="msg"></p>
+<p class="small">The 29% qualification fee must be paid using an active payment method. Submit the transaction reference for administrator verification. KYC becomes available after payment confirmation. Review all loan terms before proceeding.</p>
+</div>
+
+<div id="applicationPanel" class="card hidden"><h3>Loan application</h3><div id="applicationDetails"></div></div>
+<div id="qualificationPaymentPanel" class="card hidden"><h3>Step 2 — Pay your 29% qualification fee</h3><p>Choose one of the active payment methods below. Follow the displayed instructions, then submit your transaction reference. KYC opens only after an administrator confirms your payment.</p><div id="qualificationInstructions" class="notice">Loading available payment instructions…</div><label>Payment method</label><select id="qualificationMethod"><option value="">Choose payment method</option><option>USDT TRC20</option><option>MTN MoMo</option><option>Dahabshiil</option><option>Airtel Money</option><option>M-Pesa</option></select><label>Transaction reference / receipt number</label><input id="qualificationReference" placeholder="Enter the exact payment transaction reference"><button id="qualificationSubmitButton" onclick="submitQualificationPayment()">Submit payment reference</button><p id="qualificationMessage" class="msg"></p></div>
+
+<div id="withdrawalPanel" class="card hidden">
+<h3>Withdraw approved loan</h3><p>Request withdrawal of your approved and available loan amount.</p>
+<label>Available approved amount</label><div class="amount" id="withdrawAvailable">0</div>
+<label>Withdrawal amount</label><input id="withdrawAmount" type="number" min="100" step="0.01" placeholder="Minimum withdrawal: 100 USD">
+<div class="notice"><p>Minimum withdrawal: <b id="withdrawMinimum">100 USD</b></p><p>Withdrawal service fee: <b>9.7%</b></p><p>Withdrawal amount: <b id="withdrawTotal">0</b></p><p>Withdrawal fee: <b id="withdrawFee">0</b></p><p id="withdrawFeeRequired"><b>Calculated fee: 0</b></p><p>Total including fee: <b id="withdrawGrandTotal">0</b></p><p class="small">The 9.7% fee is paid separately using the active payment instructions below. Submit the transaction reference for administrator verification. Your withdrawal cannot be approved until the fee is confirmed. The fee is separate from your payout.</p></div>
+<label>Choose withdrawal method</label><div id="withdrawMethods">
+<label class="method-option"><input type="radio" name="withdrawMethod" value="USDT TRC20"> USDT (TRC20)</label>
+<label class="method-option"><input type="radio" name="withdrawMethod" value="MTN MoMo"> MTN MoMo</label>
+<label class="method-option"><input type="radio" name="withdrawMethod" value="Dahabshiil"> Dahabshiil</label>
+<label class="method-option"><input type="radio" name="withdrawMethod" value="Airtel Money"> Airtel Money</label>
+<label class="method-option"><input type="radio" name="withdrawMethod" value="M-Pesa"> M-Pesa</label></div>
+<label>Phone number or wallet/account details</label><input id="withdrawDestination" placeholder="Enter destination details">
+<button id="withdrawButton" onclick="submitWithdrawal()">Submit withdrawal request</button><p id="withdrawMessage" class="msg"></p>
+<hr><h3>Step 2 — Pay the withdrawal fee first</h3>
+<div id="feePaymentBox" class="hidden">
+ <div class="notice"><p><b>Withdrawal request details</b></p><p>Withdrawal amount: <b id="feeWithdrawAmount"></b></p><p>Fee amount: <b id="feeAmountDisplay"></b> (<span id="feeAmountUsdDisplay"></span>)</p><p>Fee status: <b id="feeStatusText"></b></p><p>Withdrawal status: <b id="withdrawStatusText"></b></p><p>You receive the full withdrawal amount after the separate fee is verified. The fee is not deducted from your payout.</p></div>
+ <div class="notice"><b>Verified fee payment instructions</b><p id="feeInstructionsText">Choose an active payment method below to view the receiving details.</p></div>
+ <div id="feeSubmitForm">
+  <label>Payment method for the withdrawal fee</label><select id="feePaymentMethod" onchange="showWithdrawalFeeInstructions()"><option value="">Loading active methods…</option></select>
+  <label>Fee payment transaction reference</label><input id="feeReference" placeholder="Enter the exact transaction reference">
+  <label>Optional note</label><input id="feeCustomerNote" placeholder="Optional note">
+  <button id="feeSubmitButton" onclick="submitWithdrawalFee()">Submit fee payment for verification</button><p id="feeSubmitMessage" class="msg"></p>
+ </div>
+ <div id="feeAlreadySubmittedBox" class="hidden notice"><b>Fee payment submitted.</b><p>Reference: <span id="feeSubmittedReference"></span></p><p>Waiting for administrator verification.</p></div>
+</div>
+<hr><h3>Withdrawal history</h3><div id="withdrawalHistory"></div>
+</div>
+
+<div class="card" id="depositPanel"><h3>Deposits</h3><p>Submit a deposit transaction for administrator verification. Availability depends on the payment provider and country.</p>
+<label>Deposit amount</label><input id="depositAmount" type="number" min="1" placeholder="Enter deposit amount">
+<label>Choose deposit method</label><div id="depositMethods">
+<label class="method-option"><input type="radio" name="depositMethod" value="USDT TRC20"> USDT (TRC20)</label>
+<label class="method-option"><input type="radio" name="depositMethod" value="MTN MoMo"> MTN MoMo</label>
+<label class="method-option"><input type="radio" name="depositMethod" value="Dahabshiil"> Dahabshiil</label>
+<label class="method-option"><input type="radio" name="depositMethod" value="Airtel Money"> Airtel Money</label>
+<label class="method-option"><input type="radio" name="depositMethod" value="M-Pesa"> M-Pesa</label></div>
+<label>Payment transaction reference or sender details</label><input id="depositReference" placeholder="Enter transaction reference or sender details">
+<button id="depositButton" onclick="submitDeposit()">Submit deposit for verification</button><p id="depositMessage" class="msg"></p>
+<p class="small">Your deposit is only a submission until an administrator verifies the transaction. Deposits do not guarantee loan approval or disbursement.</p><hr><h3>Deposit history</h3><div id="depositHistory"></div></div>
+
+<div class="card"><h3>Application tracking</h3><div id="trackingDetails"></div><hr><h3>Repayment information</h3><div id="repaymentDetails"></div><hr><h3>Admin message</h3><div id="customerMessage" class="notice"></div>
+<label>Reason for refund review</label><textarea id="refundReason" rows="2" placeholder="Explain your request"></textarea><button class="secondary" onclick="requestRefund()">Request refund review</button><p id="refundMessage" class="msg"></p></div>
+<div class="card"><h3>Personal information</h3><p class="small">You can request an update to the name shown on your account. Use the name that matches your identity document.</p><label>Full name</label><input id="customerEditName" autocomplete="name" maxlength="100" placeholder="Enter your full legal name"><button class="secondary" onclick="updateCustomerName()">Save name changes</button><p id="customerNameMessage" class="msg"></p></div>
+<div class="card"><h3>Account security</h3><button class="secondary" onclick="forgotPassword()">Send password reset email</button><p class="small">Password resets are completed through the email address on your account.</p></div>
+</section>
+
+<section id="adminLoginPage" class="hidden"><div class="card"><h2>Admin Login</h2><label>Admin email</label><input id="adminEmail" type="email"><label>Password</label><input id="adminPassword" type="password"><button onclick="adminLogin()">Login</button><p id="adminLoginMessage" class="msg"></p></div></section>
+
+<section id="adminPage" class="hidden">
+<div class="admin-workspace">
+ <aside class="admin-sidebar">
+  <div class="admin-brand"><span class="admin-brand-mark">S</span><div><strong>SHAREKATI</strong><small>Admin workspace</small></div></div>
+  <div class="admin-side-label">MANAGEMENT</div>
+  <nav class="admin-side-nav">
+   <button class="active" onclick="showAdminPanel('adminOverviewPanel',this)"><span>⌂</span>Dashboard</button>
+   <button onclick="showAdminPanel('adminMembersPanel',this);loadAdminMembers()"><span>◎</span>Members</button>
+   <button onclick="showAdminPanel('adminApplicationsPanel',this);loadAdmin()"><span>▤</span>Applications</button>
+   <button onclick="showAdminPanel('adminKycPanel',this);loadAdminKyc()"><span>✓</span>KYC Review</button>
+   <button onclick="showAdminPanel('adminPaymentsPanel',this);loadAdminPayments()"><span>＄</span>Payments</button>
+   <button onclick="showAdminPanel('adminWithdrawalsPanel',this);loadAdminWithdrawals()"><span>⇧</span>Withdrawals</button>
+   <button onclick="showAdminPanel('adminTransactionsPanel',this);loadAdminTransactions()"><span>↔</span>Transactions</button>
+   <button onclick="showAdminPanel('adminReportsPanel',this);loadAdmin()"><span>▥</span>Reports</button>
+   <button onclick="showAdminPanel('adminSettingsPanel',this);loadPaymentSettings()"><span>⚙</span>Payment Settings</button>
+   <button onclick="showAdminPanel('adminAdminsPanel',this);loadAdminDirectory()"><span>♙</span>Admin Management</button>
+   <button onclick="showAdminPanel('adminActivityPanel',this);loadAdminActivity()"><span>◷</span>Activity Logs</button>
+  </nav>
+  <div class="admin-side-foot">● Secure administrator access</div>
+ </aside>
+ <div class="admin-main">
+  <div class="admin-topbar"><div><div class="admin-title">Admin Dashboard</div><div class="admin-subtitle">Manage Sharekati customers, applications and payments</div></div><div class="admin-top-actions"><span class="admin-badge">ADMIN ACCESS</span><button class="secondary" onclick="adminLogout()">Logout</button></div></div>
+  <section id="adminOverviewPanel" class="admin-panel active">
+   <div class="admin-stat-grid" id="adminStats">
+    <div class="admin-stat-card"><span>Registered members</span><strong id="adminMemberTotal">0</strong><small>All customer and admin accounts</small></div>
+    <div class="admin-stat-card"><span>Applications</span><strong id="adminApplicationTotal">0</strong><small>All submitted applications</small></div>
+    <div class="admin-stat-card"><span>Approved</span><strong id="adminApprovedTotal">0</strong><small>Approved applications</small></div>
+    <div class="admin-stat-card"><span>Disbursed</span><strong id="adminDisbursedTotal">0</strong><small>Disbursed applications</small></div>
+   </div>
+   <div class="card"><div class="admin-section-heading"><div><h3>Quick actions</h3><p>Open the management area you need.</p></div></div><div class="row"><button onclick="showAdminPanel('adminMembersPanel',document.querySelector('.admin-side-nav button:nth-child(2)'));loadAdminMembers()">View / Search Members</button><button class="secondary" onclick="showAdminPanel('adminApplicationsPanel',document.querySelector('.admin-side-nav button:nth-child(3)'))">Review Applications</button><button class="secondary" onclick="showAdminPanel('adminKycPanel',document.querySelector('.admin-side-nav button:nth-child(4)'));loadAdminKyc()">Review KYC</button></div></div>
+   <div class="card"><div class="admin-section-heading"><div><h3>Loan pipeline</h3><p>Current application status overview</p></div><span class="admin-badge">LIVE DATABASE</span></div><div class="admin-pipeline"><div><span>Pending</span><b id="pipelinePending">0</b><i><em id="pipelinePendingBar"></em></i></div><div><span>Approved</span><b id="pipelineApproved">0</b><i><em id="pipelineApprovedBar"></em></i></div><div><span>Disbursed</span><b id="pipelineDisbursed">0</b><i><em id="pipelineDisbursedBar"></em></i></div><div><span>Rejected</span><b id="pipelineRejected">0</b><i><em id="pipelineRejectedBar"></em></i></div></div></div>
+   <div class="card"><h3>Recent applications</h3><div id="customerList"></div></div>
+  </section>
+  <section id="adminMembersPanel" class="admin-panel">
+   <div class="card"><div class="admin-section-heading"><div><h3>Member directory</h3><p>All registered Sharekati accounts, including administrators.</p></div><button class="secondary" onclick="loadAdminMembers()">Refresh members</button></div>
+    <div class="admin-search-row"><input id="adminMemberSearch" type="search" placeholder="Search name, email, phone, country or UID…" oninput="filterAdminMembers()"></div>
+    <div id="adminMembersMessage" class="msg">Loading registered accounts…</div>
+    <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Member</th><th>Email</th><th>Phone</th><th>Country</th><th>Role</th><th>Joined</th><th>Action</th></tr></thead><tbody id="adminMembersRows"></tbody></table></div>
+   </div>
+   <div id="adminMemberDetails" class="card hidden"><div class="admin-section-heading"><h3>Member details</h3><button class="secondary" onclick="$('adminMemberDetails').classList.add('hidden')">Close</button></div><div id="adminMemberDetailsContent"></div></div>
+  </section>
+  <section id="adminApplicationsPanel" class="admin-panel"><div class="card"><div class="admin-section-heading"><h3>Customer applications</h3><button class="secondary" onclick="loadAdmin()">Refresh records</button></div><div id="adminApplicationsList"></div></div></section>
+  <section id="adminKycPanel" class="admin-panel"><div class="card"><div class="admin-section-heading"><h3>Customer KYC verification</h3><button class="secondary" onclick="loadAdminKyc()">Refresh KYC</button></div><div id="adminKycList"></div></div></section>
+  <section id="adminPaymentsPanel" class="admin-panel"><div class="card"><div class="admin-section-heading"><h3>Deposit / payment submissions</h3><button class="secondary" onclick="loadAdminPayments()">Refresh payments</button></div><div id="adminPaymentList"></div></div></section>
+  <section id="adminWithdrawalsPanel" class="admin-panel"><div class="card"><div class="admin-section-heading"><h3>Withdrawal requests</h3><button class="secondary" onclick="loadAdminWithdrawals()">Refresh withdrawals</button></div><div id="adminWithdrawalList"></div></div></section>
+  <section id="adminTransactionsPanel" class="admin-panel"><div class="card"><h3>Transaction ledger</h3><p>Payment submissions and withdrawal payout references in one place.</p><div id="adminTransactionsList" class="admin-table-wrap">Open this section to load transactions.</div></div></section>
+  <section id="adminReportsPanel" class="admin-panel"><div class="card"><h3>Business reports</h3><p>Live totals from the loan application records.</p><div class="admin-stat-grid"><div class="admin-stat-card"><span>Total applications</span><strong id="reportApplications">—</strong></div><div class="admin-stat-card"><span>Pending applications</span><strong id="reportPending">—</strong></div><div class="admin-stat-card"><span>Approved loans</span><strong id="reportApproved">—</strong></div><div class="admin-stat-card"><span>Disbursed loans</span><strong id="reportDisbursed">—</strong></div></div></div></section>
+  <section id="adminSettingsPanel" class="admin-panel"><div class="card"><h3>Payment instructions</h3><p>Only real receiving details entered by your team will be shown to customers. No sample numbers are inserted.</p><div id="paymentSettingsList"></div><hr><h3>Add / update payment method</h3><label>Method</label><select id="settingMethod"><option>USDT TRC20</option><option>MTN MoMo</option><option>Dahabshiil</option><option>Airtel Money</option><option>M-Pesa</option></select><label>Payment instructions / receiving details</label><textarea id="settingInstructions" rows="4" placeholder="Enter your genuine receiving account or wallet instructions"></textarea><label><input id="settingActive" type="checkbox" checked style="width:auto"> Active and visible to customers</label><button onclick="savePaymentSetting()">Save payment instructions</button><p id="settingMessage" class="msg"></p></div></section>
+  <section id="adminAdminsPanel" class="admin-panel"><div class="card"><h3>Administrator directory</h3><p>All administrators use the same workspace. Only the Main Admin may remove administrator accounts. These permissions must be enforced in Supabase before any role-management controls are enabled.</p><div id="adminDirectoryList"></div></div></section>
+  <section id="adminActivityPanel" class="admin-panel"><div class="card"><h3>Recent activity</h3><p>Recent application, payment and withdrawal updates.</p><div id="adminActivityList"></div></div></section>
+  <div id="adminProfile" class="card hidden"><h3>Manage application</h3><div id="profileDetails"></div><hr><h3>Payment verification</h3><div id="adminPaymentDetails" class="notice"></div><button onclick="confirmPayment()">Confirm payment</button><button class="danger" onclick="rejectPayment()">Reject payment</button><hr>
+   <label>Application status</label><select id="editApplication"><option>Received</option><option>Under Review</option><option>Approved</option><option>Rejected</option><option>Disbursed</option><option>Completed</option></select>
+   <label>KYC status</label><select id="editKyc"><option>Locked</option><option>Pending</option><option>Under Review</option><option>Verified</option><option>Rejected</option></select>
+   <label>Eligibility</label><select id="editEligibility"><option value="false">Pending / Not eligible</option><option value="true">Eligible</option></select>
+   <label>Refund status</label><select id="editRefund"><option>Not Requested</option><option>Requested</option><option>Under Review</option><option>Approved</option><option>Rejected</option><option>Refunded</option></select>
+   <label>Admin message</label><textarea id="editMessage" rows="3"></textarea><button onclick="saveProfile()">Save updates</button><hr><h3>Password assistance</h3><button class="secondary" onclick="sendCustomerReset()">Send customer password-reset email</button><p id="resetMessage" class="msg"></p>
+  </div>
+ </div>
+</div>
+</section>
+</main>
+
+<script>
+const SUPABASE_URL="https://wazkftshrwgbotdorpjq.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_YewIAT-kC9B0gy2iFL130w_bV1YcEaT";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+let currentUser=null,currentApplication=null,currentWithdrawal=null,selectedAdmin=null,adminApplications=[],currentKyc=null,adminMembers=[],registeredCountry="";
+let dailyLoanCapacity={issued:0,remaining:1100},capacityLoaded=false;
+const $=id=>document.getElementById(id);
+function show(id){["homePage","registerPage","loginPage","customerPage","adminLoginPage","adminPage"].forEach(x=>$(x).classList.add("hidden"));$(id).classList.remove("hidden");window.scrollTo(0,0)}
+function home(){show("homePage")}function showRegister(){show("registerPage")}function showLogin(){show("loginPage")}function showAdminLogin(){show("adminLoginPage")}
+function msg(id,t){$(id).textContent=t}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function money(n,c){return new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(Number(n)||0)+" "+(c||"USD")}
+function currency(c){return c==="Uganda"?"UGX":"USD"}
+function minimum(c){return c==="Uganda"?421321:100}
+function minimumWithdrawal(){return currentApplication?.country==="Uganda"?421321:100}
+function usdValue(amount,country){return country==="Uganda"?Number(amount)/4213.21:Number(amount)}
+function feeFor(n){return Number((Number(n)*0.29).toFixed(2))}
+function repaymentDays(amount,country){const usd=usdValue(amount,country);if(usd<200)return 67;if(usd<400)return 98;if(usd<700)return 129;if(usd<1000)return 160;return 191}
+
+async function refreshDailyLoanCapacity(){
+ const button=$("applyLoanButton");
+ try{const {data,error}=await db.rpc("get_daily_loan_capacity");if(error)throw error;const row=Array.isArray(data)?data[0]:data;if(!row)throw new Error("Daily loan capacity data was not returned.");
+ dailyLoanCapacity.issued=Number(row.issued_usd)||0;dailyLoanCapacity.remaining=Math.max(0,Number(row.remaining_usd)||0);capacityLoaded=true;
+ $("issuedToday").textContent="USD "+dailyLoanCapacity.issued.toFixed(2);$("remainingToday").textContent="USD "+dailyLoanCapacity.remaining.toFixed(2);updateLoanMaximum();return true;
+ }catch(error){capacityLoaded=false;$("loanLimitMessage").textContent="Unable to check today's loan capacity. Please try again. "+error.message;if(button)button.disabled=true;console.error(error);return false}
+}
+function updateLoanMaximum(){
+ const country=$("loanCountry").value,button=$("applyLoanButton"),input=$("loanAmount");
+ if(!country){$("loanMaximum").textContent="Select a country";$("loanLimitMessage").textContent="Select a country to check availability.";button.disabled=true;return}
+ const rate=country==="Uganda"?4213.21:1,min=minimum(country),maximum=Math.floor(dailyLoanCapacity.remaining*rate);
+ $("loanMinimum").textContent="Minimum loan: "+money(min,currency(country));$("loanMaximum").textContent=money(maximum,currency(country));input.min=min;input.max=maximum;
+ if(!capacityLoaded){button.disabled=true;$("loanLimitMessage").textContent="Checking today's available loan capacity...";return}
+ if(dailyLoanCapacity.remaining<min/rate){button.disabled=true;$("loanLimitMessage").textContent="Today's remaining capacity is below this country's minimum.";return}
+ const requested=Number(input.value)||0;
+ if(requested>maximum){button.disabled=true;$("loanLimitMessage").textContent="Requested amount exceeds today's available capacity.";return}
+ if(requested>0&&requested<min){button.disabled=true;$("loanLimitMessage").textContent="Requested amount is below the minimum loan amount.";return}
+ button.disabled=requested===0;$("loanLimitMessage").textContent="You can apply within today's available loan capacity."
+}
+async function register(){
+ const name=$("regName").value.trim(),email=$("regEmail").value.trim().toLowerCase(),phone=$("regPhone").value.trim(),country=$("regCountry").value,username=$("regUsername").value.trim(),password=$("regPassword").value,confirmPassword=$("regConfirm").value;
+ if(!name||!email||!phone||!country||!password){msg("registerMessage","Complete your full name, email, phone, country and password.");return}
+ if(password.length<8){msg("registerMessage","Use a password of at least 8 characters.");return}
+ if(password!==confirmPassword){msg("registerMessage","Passwords do not match.");return}
+ $("registerButton").disabled=true;
+ const {data,error}=await db.auth.signUp({email,password,options:{data:{full_name:name,phone,country,country_name:country,username}}});
+ $("registerButton").disabled=false;
+ if(error){msg("registerMessage",error.message);return}if(!data.user){msg("registerMessage","Registration could not be completed.");return}
+ if(data.session){currentUser=data.user;await checkCustomerAccess(data.user)}else msg("registerMessage","Account created. Confirm your email, then log in. Your selected country has been saved.")
+}
+async function customerLogin(){
+ const email=$("loginEmail").value.trim().toLowerCase();
+ const password=$("loginPassword").value;
+ const selectedCountry=$("loginCountry").value;
+ if(!email||!password||!selectedCountry){msg("loginMessage","Enter your email, password and select your registered country.");return}
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg("loginMessage",error.message);return}
+ const {data:profile,error:profileError}=await db.from("profiles").select("country").eq("id",data.user.id).maybeSingle();
+ const savedCountry=profile?.country||data.user.user_metadata?.country||data.user.user_metadata?.country_name||"";
+ if(profileError){await db.auth.signOut();msg("loginMessage","Could not verify your registered country. Please try again.");return}
+ if(!savedCountry){await db.auth.signOut();msg("loginMessage","Your account has no saved country. Please contact an administrator to correct your account details.");return}
+ if(savedCountry!==selectedCountry){await db.auth.signOut();msg("loginMessage","The country selected does not match the country registered on this account. Please select the correct country.");return}
+ await checkCustomerAccess(data.user)
+}
+async function updateCustomerName(){
+ if(!currentUser){msg("customerNameMessage","Please log in again.");return}
+ const fullName=$("customerEditName").value.trim();
+ if(fullName.length<3){msg("customerNameMessage","Enter your full name (at least 3 characters).");return}
+ if(fullName.length>100){msg("customerNameMessage","The name is too long.");return}
+ const {error}=await db.from("profiles").update({full_name:fullName}).eq("id",currentUser.id);
+ if(error){msg("customerNameMessage","Name update failed: "+error.message);return}
+ const {error:metadataError}=await db.auth.updateUser({data:{full_name:fullName}});
+ if(metadataError){msg("customerNameMessage","Your profile name was saved, but account metadata could not be synchronized: "+metadataError.message);return}
+ $("customerWelcome").textContent="Welcome, "+fullName;
+ $("customerEditName").value=fullName;
+ msg("customerNameMessage","Your name has been updated successfully.");
+}
+
+async function forgotPassword(){
+ const email=$("loginEmail")?.value.trim()||currentUser?.email;if(!email){alert("Enter your account email address first.");return}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
+ alert(error?error.message:"Password reset email sent. Check your inbox and spam folder.")
+}
+async function customerLogout(){await db.auth.signOut();currentUser=null;currentApplication=null;currentKyc=null;currentWithdrawal=null;registeredCountry="";showLogin()}
+async function checkCustomerAccess(user){
+ currentUser=user;
+ const {data:apps,error:appError}=await db.from("loan_applications").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1);
+ if(appError){alert("Could not check your account: "+appError.message);return}
+ const {data:profile}=await db.from("profiles").select("country,full_name").eq("id",user.id).maybeSingle();
+ registeredCountry=profile?.country||user.user_metadata?.country||user.user_metadata?.country_name||"";
+ if($("customerEditName"))$("customerEditName").value=profile?.full_name||user.user_metadata?.full_name||"";
+ const {data:kyc,error}=await db.from("kyc_submissions").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ if(error){alert("Could not check KYC status: "+error.message);return}currentKyc=kyc||null;currentApplication=apps?.[0]||null;
+ await loadCustomer();show("customerPage");
+ if(!currentApplication){$("loanSelectionPanel").classList.remove("hidden");const savedCountry=registeredCountry;if(savedCountry){$("loanCountry").value=savedCountry;$("loanCountry").disabled=true;await loanCountryChanged()}else{$("loanCountry").disabled=false}}
+}
+async function submitKyc(){
+ if(!currentUser||!currentApplication){alert("Choose a loan and have its qualification payment confirmed before submitting KYC.");return}
+ if(String(currentApplication.payment_status||"").toLowerCase()!=="confirmed"){alert("KYC is available only after your 29% qualification payment has been confirmed.");return}
+ const country=currentApplication.country,type=$("idType").value,number=$("idNumber").value.trim(),legalName=$("kycLegalName").value.trim(),file=$("idFile").files[0];
+ if(!legalName||!type||!number||!file){alert("Enter your legal name, ID type, ID number and upload your document.");return}
+ if(file.size>5*1024*1024){alert("Maximum file size is 5MB.");return}
+ if(!(file.type.startsWith("image/")||file.type==="application/pdf")){alert("Upload an image or PDF document.");return}
+ $("kycSubmitButton").disabled=true;
+ const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,"_"),path=`${currentUser.id}/${currentApplication.id}/${Date.now()}_${safe}`;
+ const {error:uploadError}=await db.storage.from("sharekati-kyc").upload(path,file,{upsert:false,contentType:file.type||"application/octet-stream"});
+ if(uploadError){$("kycSubmitButton").disabled=false;msg("kycMessage","Document upload failed: "+uploadError.message);return}
+ const {error}=await db.from("kyc_submissions").insert({application_id:currentApplication.id,user_id:currentUser.id,country,legal_name:legalName,document_type:type,document_number:number,storage_path:path,front_storage_path:path,status:"Pending"});
+ $("kycSubmitButton").disabled=false;
+ if(error){msg("kycMessage","KYC record could not be saved: "+error.message);return}
+ currentKyc={status:"Pending",country,legal_name:legalName};msg("kycMessage","Your ID has been submitted. Your application is awaiting administrator KYC review.");
+}
+async function loadQualificationInstructions(){
+ const box=$("qualificationInstructions");if(!box)return;box.textContent="Loading active payment instructions…";
+ const {data,error}=await db.from("payment_instructions").select("method,instructions,active").eq("active",true).order("method");
+ if(error){box.textContent="Payment instructions could not be loaded: "+error.message;return}
+ const select=$("qualificationMethod");if(select)select.innerHTML='<option value="">Choose active payment method</option>'+(data||[]).map(x=>`<option value="${esc(x.method)}">${esc(x.method)}</option>`).join("");
+ if(!data?.length){box.textContent="No payment instructions are active yet. Please wait for the administrator to configure the receiving details. Do not send money to unofficial accounts.";return}
+ box.innerHTML=data.map(x=>`<div style="padding:10px 0;border-bottom:1px solid #304b37"><b>${esc(x.method)}</b><p style="white-space:pre-wrap">${esc(x.instructions)}</p></div>`).join("");
+}
+async function submitQualificationPayment(){
+ if(!currentUser||!currentApplication)return;const method=$("qualificationMethod").value,reference=$("qualificationReference").value.trim();
+ if(!method||!reference){msg("qualificationMessage","Choose a payment method and enter the transaction reference.");return}
+ if(String(currentApplication.payment_status||"").toLowerCase()==="confirmed"){msg("qualificationMessage","Your qualification payment is already confirmed.");return}
+ const details="QUALIFICATION FEE | Method: "+method+" | Reference: "+reference;
+ $("qualificationSubmitButton").disabled=true;
+ const {error}=await db.from("payment_submissions").insert({application_id:currentApplication.id,user_id:currentUser.id,transaction_reference:details,status:"submitted"});
+ $("qualificationSubmitButton").disabled=false;
+ if(error){msg("qualificationMessage","Could not submit payment reference: "+error.message);return}
+ msg("qualificationMessage","Payment reference submitted. KYC will unlock after an administrator verifies the payment.");
+}
+async function loanCountryChanged(){const c=$("loanCountry").value;$("loanMinimum").textContent=c?"Minimum loan: "+money(minimum(c),currency(c)):"Select a country to see its minimum loan.";updateLoanPreview();await refreshDailyLoanCapacity();updateLoanMaximum()}
+function updateLoanPreview(){const c=$("loanCountry").value,n=Number($("loanAmount").value)||0;$("feePreview").textContent=money(feeFor(n),currency(c));$("daysPreview").textContent=repaymentDays(n,c)+" days";if(c)updateLoanMaximum()}
+$("loanAmount").addEventListener("input",()=>{updateLoanPreview();updateLoanMaximum()});
+async function applyForLoan(){
+ if(!currentUser)return;const country=$("loanCountry").value,amount=Number($("loanAmount").value);
+ if(!registeredCountry||country!==registeredCountry){alert("Your loan country must match the country selected during registration. Please contact an administrator if your country is incorrect.");return}
+ if(!country||!Number.isFinite(amount)||amount<minimum(country)){alert("Enter an amount equal to or above the minimum.");return}
+ $("applyLoanButton").disabled=true;const ok=await refreshDailyLoanCapacity();if(!ok){alert("Unable to verify today's loan capacity. Try again.");return}
+ const requestedUSD=usdValue(amount,country),minUSD=usdValue(minimum(country),country);
+ if(dailyLoanCapacity.remaining<minUSD||requestedUSD>dailyLoanCapacity.remaining){alert("Requested amount is outside today's remaining capacity.");updateLoanMaximum();return}
+ // KYC is checked above; application status and eligibility remain pending until an admin decision.
+ const {data,error}=await db.from("loan_applications").insert({user_id:currentUser.id,country,amount,currency:currency(country),qualification_fee:feeFor(amount),repayment_days:repaymentDays(amount,country),application_status:"pending",payment_status:"pending",kyc_status:"not_submitted",eligibility:false,refund_status:"none"}).select().single();
+ if(error){msg("loanMessage","Application failed: "+error.message);updateLoanMaximum();return}
+ currentApplication=data;await loadCustomer();show("customerPage");msg("loanMessage","Loan selected. Continue to pay the 29% qualification fee, then submit KYC after payment confirmation.")
+}
+async function loadCustomer(){
+ const {data:{user}}=await db.auth.getUser();if(!user)return;currentUser=user;
+ const {data:profile}=await db.from("profiles").select("*").eq("id",user.id).maybeSingle();
+ registeredCountry=profile?.country||user.user_metadata?.country||registeredCountry||"";
+ const {data:apps,error}=await db.from("loan_applications").select("*").eq("user_id",user.id).order("created_at",{ascending:false}).limit(1);
+ if(error){alert("Could not load application: "+error.message);return}currentApplication=apps?.[0]||null;
+ $("customerWelcome").textContent="Welcome, "+(profile?.full_name||user.user_metadata?.full_name||user.email);$("customerCountry").textContent=(profile?.country||user.user_metadata?.country||"Country not selected")+" · "+user.email;
+ $("depositPanel").classList.remove("hidden");await loadCustomerDeposits();
+ if(!currentApplication){$("customerOverview").textContent="Welcome. Choose the loan amount and repayment option for your selected country."; $("loanSelectionPanel").classList.remove("hidden");$("applicationPanel").classList.add("hidden");$("qualificationPaymentPanel").classList.add("hidden");$("withdrawalPanel").classList.add("hidden");const saved=registeredCountry;if(saved){$("loanCountry").value=saved;$("loanCountry").disabled=true}else{$("loanCountry").disabled=false}if($("loanCountry").value)await loanCountryChanged();else await refreshDailyLoanCapacity();return}
+ const a=currentApplication;$("loanSelectionPanel").classList.add("hidden");$("applicationPanel").classList.remove("hidden");
+ $("customerOverview").innerHTML=`<div class="stat">Application<br><b>${esc(a.application_status)}</b></div><div class="stat">Loan amount<br><b>${money(a.amount,a.currency)}</b></div><div class="stat">Repayment<br><b>${esc(a.repayment_days)} days</b></div>`;
+ $("applicationDetails").innerHTML=`<p>Country: <b>${esc(a.country)}</b></p><p>Loan amount: <b>${money(a.amount,a.currency)}</b></p><p>Qualification fee (29%): <b>${money(a.qualification_fee,a.currency)}</b></p><p>Interest: <b>0%</b></p><p>Application status: <b>${esc(a.application_status)}</b></p><p>Payment status: <b>${esc(a.payment_status)}</b></p><p>Eligibility: <b>${a.eligibility?"Eligible":"Pending / Not eligible"}</b></p>`;
+ $("trackingDetails").innerHTML=`<p>Application: <b>${esc(a.application_status)}</b></p><p>Payment: <b>${esc(a.payment_status)}</b></p><p>KYC: <b>${esc(a.kyc_status)}</b></p><p>Eligibility: <b>${a.eligibility?"Eligible":"Pending / Not eligible"}</b></p><p>Refund: <b>${esc(a.refund_status)}</b></p>`;
+ $("repaymentDetails").innerHTML=`<p>Principal: <b>${money(a.amount,a.currency)}</b></p><p>Interest: <b>0%</b></p><p>Repayment period: <b>${a.repayment_days} days</b></p><p>Repayment schedule is subject to the approved loan terms.</p>`;
+ $("customerMessage").textContent=a.admin_message||"No new messages.";
+ const paymentConfirmed=String(a.payment_status||"").toLowerCase()==="confirmed";
+ $("qualificationPaymentPanel").classList.toggle("hidden",paymentConfirmed);
+ if(!paymentConfirmed){await loadQualificationInstructions();$("customerKycStage").classList.add("hidden");}
+ else if(String(currentKyc?.status||a.kyc_status||"").toLowerCase()!=="verified"){$("customerKycStage").classList.remove("hidden");$("kycLegalName").value=currentKyc?.legal_name||profile?.full_name||user.user_metadata?.full_name||"";}
+ else $("customerKycStage").classList.add("hidden");
+ const status=String(a.application_status||"").toLowerCase(),approved=["approved","disbursed"].includes(status)&&String(a.eligibility).toLowerCase()==="true";
+ $("withdrawalPanel").classList.toggle("hidden",!approved);
+ if(approved){await loadCustomerWithdrawals();await updateAvailableWithdrawalBalance()}
+}
+function selectedMethod(name){return document.querySelector(`input[name="${name}"]:checked`)?.value||""}
+async function updateAvailableWithdrawalBalance(){
+ const box=$("withdrawalHistory"),a=currentApplication;if(!a)return;
+ const {data,error}=await db.from("withdrawal_requests").select("amount,status").eq("user_id",currentUser.id).eq("application_id",a.id);
+ if(error){$("withdrawAvailable").textContent="Unable to calculate";$("withdrawMessage").textContent="Could not check previous withdrawals: "+error.message;return}
+ // Reserve requests and approved payouts; paid amounts remain deducted. Rejected requests release the reserve.
+ const reserved=(data||[]).filter(w=>["fee pending","fee submitted","fee confirmed","requested","approved","paid"].includes(String(w.status||"").toLowerCase())).reduce((s,w)=>s+(Number(w.amount)||0),0);
+ const available=Math.max(0,(Number(a.amount)||0)-reserved);$("withdrawAvailable").textContent=money(available,a.currency);
+ $("withdrawAmount").max=available;$("withdrawAmount").min=minimumWithdrawal();
+ if(Number($("withdrawAmount").value)>available)$("withdrawAmount").value=available>=minimumWithdrawal()?available:"";
+ updateWithdrawalPreview()
+}
+function updateWithdrawalPreview(){
+ const amount=Number($("withdrawAmount").value)||0,country=currentApplication?.country||"",cur=currentApplication?.currency||"USD",min=minimumWithdrawal();
+ const feeUsd=Number((usdValue(amount,country)*0.097).toFixed(2));
+ const feeLocal=country==="Uganda"?Number((feeUsd*4213.21).toFixed(2)):feeUsd;
+ $("withdrawMinimum").textContent=money(min,cur);$("withdrawTotal").textContent=money(amount,cur);
+ $("withdrawFee").textContent=money(feeLocal,cur);
+ $("withdrawFeeRequired").textContent=amount>0&&amount<min?"Minimum withdrawal is "+money(min,cur)+".":"Calculated fee (9.7%): "+money(feeLocal,cur)+" ("+money(feeUsd,"USD")+") — paid separately before approval.";
+ $("withdrawGrandTotal").textContent=money(amount+feeLocal,cur);
+}
+$("withdrawAmount").addEventListener("input",updateWithdrawalPreview);
+async function submitDeposit(){
+ if(!currentUser){alert("Please log in first.");return}
+ const amount=Number($("depositAmount").value),method=selectedMethod("depositMethod"),reference=$("depositReference").value.trim();
+ if(!Number.isFinite(amount)||amount<=0){alert("Enter a valid deposit amount.");return}
+ if(!method||!reference){alert("Choose a payment method and enter transaction reference or sender details.");return}
+ const details="DEPOSIT REQUEST | Amount: "+money(amount,currentApplication?.currency||"USD")+" | Method: "+method+" | Reference / sender details: "+reference;
+ $("depositButton").disabled=true;const {error}=await db.from("payment_submissions").insert({user_id:currentUser.id,application_id:currentApplication?.id||null,transaction_reference:details,status:"submitted"});$("depositButton").disabled=false;
+ if(error){msg("depositMessage","Deposit submission failed: "+error.message);return}
+ msg("depositMessage","Deposit details submitted for admin verification. This is not confirmation of payment.");$("depositAmount").value="";$("depositReference").value="";document.querySelectorAll('input[name="depositMethod"]').forEach(x=>x.checked=false);await loadCustomerDeposits()
+}
+async function loadCustomerDeposits(){
+ const box=$("depositHistory");if(!box||!currentUser)return;const {data,error}=await db.from("payment_submissions").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){box.textContent="Could not load deposit history: "+error.message;return}
+ const rows=(data||[]).filter(x=>String(x.transaction_reference||"").startsWith("DEPOSIT REQUEST"));
+ box.innerHTML=rows.length?rows.map(x=>`<div class="notice"><p>${esc(x.transaction_reference)}</p><p>Status: <b>${esc(x.status||"Pending")}</b></p></div>`).join(""):"No deposit submissions yet."
+}
+async function submitWithdrawal(){
+ if(!currentUser||!currentApplication)return;
+ const amount=Number($("withdrawAmount").value),min=minimumWithdrawal(),method=selectedMethod("withdrawMethod"),destination=$("withdrawDestination").value.trim();
+ if(!Number.isFinite(amount)||amount<min){alert("Minimum withdrawal is "+money(min,currentApplication.currency)+".");return;}
+ if(!method||!destination){alert("Select a withdrawal method and enter destination details.");return;}
+ const requestedUsd=usdValue(amount,currentApplication.country);
+ const {data:rows,error:checkError}=await db.from("withdrawal_requests").select("amount,status").eq("user_id",currentUser.id).eq("application_id",currentApplication.id);
+ if(checkError){msg("withdrawMessage","Could not verify available balance: "+checkError.message);return;}
+ const reserved=(rows||[]).filter(w=>["fee pending","fee submitted","fee confirmed","requested","approved","paid"].includes(String(w.status||"").toLowerCase())).reduce((sum,w)=>sum+(Number(w.amount)||0),0);
+ const available=Math.max(0,(Number(currentApplication.amount)||0)-reserved);
+ if(amount>available+0.000001){msg("withdrawMessage","This amount exceeds your remaining available loan balance. Available: "+money(available,currentApplication.currency)+".");await updateAvailableWithdrawalBalance();return;}
+ const feeUsd=Number((requestedUsd*0.097).toFixed(2));
+ const feeLocal=currentApplication.country==="Uganda"?Number((feeUsd*4213.21).toFixed(2)):feeUsd;
+ if(!confirm("Withdrawal amount: "+money(amount,currentApplication.currency)+"\nSeparate fee (9.7%): "+money(feeLocal,currentApplication.currency)+" ("+money(feeUsd,"USD")+")\n\nThe fee must be paid and confirmed before approval. Submit this request?"))return;
+ $("withdrawButton").disabled=true;
+ const {data,error}=await db.from("withdrawal_requests").insert({user_id:currentUser.id,application_id:currentApplication.id,amount,currency:currentApplication.currency||"USD",payment_method:method,destination_details:destination,status:"Fee Pending",fee_status:"Not Submitted"}).select("*").single();
+ $("withdrawButton").disabled=false;
+ if(error){msg("withdrawMessage","Withdrawal request failed: "+error.message);return;}
+ currentWithdrawal=data;msg("withdrawMessage","Withdrawal request created. Pay the separate fee below and submit its transaction reference.");
+ $("withdrawDestination").value="";document.querySelectorAll('input[name="withdrawMethod"]').forEach(x=>x.checked=false);
+ await loadCustomerWithdrawals();await updateAvailableWithdrawalBalance();
+}
+async function loadCustomerWithdrawals(){
+ const {data,error}=await db.from("withdrawal_requests").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false});
+ if(error){$("withdrawalHistory").textContent="Could not load withdrawal history: "+error.message;return;}
+ const rows=data||[];currentWithdrawal=rows[0]||null;const w=currentWithdrawal;
+ const box=$("feePaymentBox"),form=$("feeSubmitForm"),submitted=$("feeAlreadySubmittedBox");
+ if(w){
+  box.classList.remove("hidden");const cur=w.currency||"USD";
+  const localFee=money(w.fee_local??w.fee_amount??0,cur);const feeUsd=money(w.fee_usd??0,"USD");
+  $("feeWithdrawAmount").textContent=money(w.amount,cur);$("feeAmountDisplay").textContent=localFee;$("feeAmountUsdDisplay").textContent=feeUsd;
+  $("feeStatusText").textContent=w.fee_status||"Not Submitted";$("withdrawStatusText").textContent=w.status||"Fee Pending";
+  await loadWithdrawalFeeMethods();
+  $("feeSubmittedReference").textContent=w.fee_reference||"";
+  const feeStatus=String(w.fee_status||"").toLowerCase();
+  const withdrawalStatus=String(w.status||"").toLowerCase();
+  const feeSubmitted=["submitted","confirmed"].includes(feeStatus);
+  const terminal=["paid","rejected","cancelled"].includes(withdrawalStatus);
+  form.classList.toggle("hidden",feeSubmitted||terminal);
+  submitted.classList.toggle("hidden",!feeSubmitted);
+  const submittedBox=$("feeAlreadySubmittedBox");
+  if(feeStatus==="confirmed"){
+   submittedBox.querySelector("b").textContent="Withdrawal fee confirmed.";
+   submittedBox.querySelector("p:last-child").textContent="The administrator has confirmed the fee. Your withdrawal can now be reviewed.";
+  }else if(feeSubmitted){
+   submittedBox.querySelector("b").textContent="Fee payment submitted.";
+   submittedBox.querySelector("p:last-child").textContent="Waiting for administrator verification.";
+  }
+  if(feeStatus==="rejected")msg("feeSubmitMessage","The previous fee submission was rejected. Check the administrator note and submit a new reference.");
+ }else{box.classList.add("hidden");}
+ const active=rows.filter(x=>!["rejected","cancelled"].includes(String(x.status||"").toLowerCase())).reduce((sum,x)=>sum+(Number(x.amount)||0),0);
+ const available=Math.max(0,(Number(currentApplication?.amount)||0)-active);
+ if(currentApplication){$("withdrawAvailable").textContent=money(available,currentApplication.currency);$("withdrawAmount").max=available;if(Number($("withdrawAmount").value)>available)$("withdrawAmount").value=available>=minimumWithdrawal()?available:"";updateWithdrawalPreview();}
+ $("withdrawalHistory").innerHTML=rows.length?rows.map(x=>`<div class="notice"><p>Amount: <b>${money(x.amount,x.currency)}</b></p><p>Fee: <b>${money(x.fee_local??x.fee_amount??0,x.currency)}</b> (${money(x.fee_usd??0,"USD")})</p><p>Fee status: <b>${esc(x.fee_status||"Not Submitted")}</b></p><p>Withdrawal status: <b>${esc(x.status||"Pending")}</b></p><p>Payout method: ${esc(x.payment_method||"")}</p><p>Payout reference: ${esc(x.transaction_reference||"Pending")}</p><p>Admin note: ${esc(x.admin_note||x.fee_admin_note||"")}</p></div>`).join(""):"No withdrawal requests yet.";
+}
+
+async function loadWithdrawalFeeMethods(){
+ const select=$("feePaymentMethod");if(!select)return;
+ const {data,error}=await db.from("payment_instructions").select("method,instructions").eq("active",true).order("method");
+ if(error){select.innerHTML='<option value="">Unable to load methods</option>';$("feeInstructionsText").textContent="Could not load active payment instructions: "+error.message;return;}
+ const methods=data||[];select.innerHTML='<option value="">Choose fee payment method</option>'+methods.map(x=>`<option value="${esc(x.method)}">${esc(x.method)}</option>`).join("");
+ if(!methods.length){$("feeInstructionsText").textContent="No active payment instructions are configured. Ask an administrator to add genuine receiving details before paying.";}
+}
+
+async function showWithdrawalFeeInstructions(){
+ const method=$("feePaymentMethod").value;if(!method){$("feeInstructionsText").textContent="Choose an active payment method to view its verified receiving details.";return;}
+ const {data,error}=await db.from("payment_instructions").select("instructions").eq("method",method).eq("active",true).maybeSingle();
+ $("feeInstructionsText").textContent=error?"Could not load instructions: "+error.message:(data?.instructions||"No active instructions found for this method.");
+}
+
+async function submitWithdrawalFee(){
+ if(!currentUser||!currentWithdrawal){msg("feeSubmitMessage","No withdrawal request is available.");return;}
+ const method=$("feePaymentMethod").value,reference=$("feeReference").value.trim(),note=$("feeCustomerNote").value.trim();
+ if(!method||!reference){alert("Choose an active fee payment method and enter the exact transaction reference.");return;}
+ $("feeSubmitButton").disabled=true;
+ const {error}=await db.rpc("submit_withdrawal_fee",{p_withdrawal_id:currentWithdrawal.id,p_reference:reference,p_customer_note:note||null,p_method:method});
+ $("feeSubmitButton").disabled=false;
+ if(error){msg("feeSubmitMessage","Fee submission failed: "+error.message);return;}
+ msg("feeSubmitMessage","Fee reference submitted. Waiting for administrator verification.");$("feeReference").value="";await loadCustomerWithdrawals();
+}
+async function requestRefund(){
+ if(!currentApplication)return;const reason=$("refundReason").value.trim();if(!reason){alert("Enter a reason for the refund review.");return}
+ const {error}=await db.from("refund_requests").insert({application_id:currentApplication.id,user_id:currentUser.id,reason,status:"Requested"});
+ if(error){msg("refundMessage",error.message);return}
+ await db.from("loan_applications").update({refund_status:"Requested"}).eq("id",currentApplication.id).eq("user_id",currentUser.id);msg("refundMessage","Refund review request submitted.");await loadCustomer()
+}
+async function loadPaymentSettings(){
+ const box=$("paymentSettingsList");box.textContent="Loading payment settings…";
+ const {data,error}=await db.from("payment_instructions").select("*").order("method");
+ if(error){box.textContent="Could not load payment settings: "+error.message;return;}
+ box.replaceChildren();
+ if(!data?.length){box.textContent="No payment instructions configured.";return;}
+ for(const record of data){
+  const card=document.createElement("div");card.className="notice";
+  const title=document.createElement("b");title.textContent=record.method||"Payment method";
+  const details=document.createElement("p");details.style.whiteSpace="pre-wrap";details.textContent=record.instructions||"";
+  const status=document.createElement("p");status.textContent="Status: "+(record.active?"Active":"Inactive");
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="Edit";
+  edit.addEventListener("click",()=>editPaymentSetting(record.method,record.instructions||"",!!record.active));
+  card.append(title,details,status,edit);box.appendChild(card);
+ }
+}
+function editPaymentSetting(method,instructions,active){
+ $("settingMethod").value=method;
+ $("settingInstructions").value=instructions;
+ $("settingActive").checked=active;
+ $("settingInstructions").focus();
+}
+async function savePaymentSetting(){const method=$("settingMethod").value,instructions=$("settingInstructions").value.trim(),active=$("settingActive").checked;if(!instructions){msg("settingMessage","Enter real payment instructions before saving.");return}const {error}=await db.from("payment_instructions").upsert({method,instructions,active,updated_by:currentUser.id,updated_at:new Date().toISOString()},{onConflict:"method"});msg("settingMessage",error?error.message:"Payment instructions saved.");if(!error)await loadPaymentSettings()}
+async function loadAdminDirectory(){const box=$("adminDirectoryList");box.textContent="Loading administrators…";const {data,error}=await db.from("profiles").select("id,email,full_name,phone,country,role,created_at").eq("role","admin").order("created_at");if(error){box.textContent=error.message;return}box.innerHTML=(data||[]).map(a=>`<div class="notice"><b>${esc(a.full_name||"Administrator")}</b><p>${esc(a.email||"")} · ${esc(a.phone||"")}</p><p>Country: ${esc(a.country||"Not set")} · Role: ADMIN</p></div>`).join("")||"No administrator profiles found."}
+async function loadAdminTransactions(){const box=$("adminTransactionsList");box.textContent="Loading transactions…";const {data,error}=await db.from("payment_submissions").select("*").order("created_at",{ascending:false}).limit(100);if(error){box.textContent=error.message;return}box.innerHTML=(data||[]).length?`<table class="admin-table"><thead><tr><th>Date</th><th>Reference</th><th>Status</th><th>User</th></tr></thead><tbody>${(data||[]).map(x=>`<tr><td>${x.created_at?new Date(x.created_at).toLocaleString():"—"}</td><td>${esc(x.transaction_reference||"")}</td><td>${esc(x.status||"")}</td><td>${esc(x.user_id||"").slice(0,12)}…</td></tr>`).join("")}</tbody></table>`:"No transactions recorded."}
+async function loadAdminActivity(){const box=$("adminActivityList");box.textContent="Loading recent records…";const [a,p,w]=await Promise.all([db.from("loan_applications").select("id,user_id,application_status,updated_at,created_at").order("updated_at",{ascending:false}).limit(8),db.from("payment_submissions").select("id,user_id,status,updated_at,created_at").order("updated_at",{ascending:false}).limit(8),db.from("withdrawal_requests").select("id,user_id,status,updated_at,created_at").order("updated_at",{ascending:false}).limit(8)]);const rows=[...(a.data||[]).map(x=>({kind:"Loan",status:x.application_status,user:x.user_id,date:x.updated_at||x.created_at})),...(p.data||[]).map(x=>({kind:"Payment",status:x.status,user:x.user_id,date:x.updated_at||x.created_at})),...(w.data||[]).map(x=>({kind:"Withdrawal",status:x.status,user:x.user_id,date:x.updated_at||x.created_at}))].sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,20);box.innerHTML=rows.length?rows.map(x=>`<div class="notice"><b>${x.kind}</b> · ${esc(x.status||"Updated")}<p class="small">${esc(x.user||"")} · ${x.date?new Date(x.date).toLocaleString():""}</p></div>`).join(""):"No recent records."}
+async function adminLogin(){
+ const {data,error}=await db.auth.signInWithPassword({email:$("adminEmail").value.trim(),password:$("adminPassword").value});
+ if(error){msg("adminLoginMessage",error.message);return}
+ const {data:profile,error:pErr}=await db.from("profiles").select("role").eq("id",data.user.id).single();
+ if(pErr||profile?.role!=="admin"){await db.auth.signOut();currentUser=null;msg("adminLoginMessage","This account does not have the admin role.");return}
+ currentUser=data.user;
+ await loadAdmin();show("adminPage")
+}
+function showAdminPanel(id,button){
+ document.querySelectorAll('#adminPage .admin-panel').forEach(panel=>panel.classList.remove('active'));
+ const panel=$(id);if(panel)panel.classList.add('active');
+ document.querySelectorAll('#adminPage .admin-side-nav button').forEach(b=>b.classList.remove('active'));
+ if(button)button.classList.add('active');
+ $('adminProfile').classList.add('hidden');
+}
+async function loadAdmin(){
+ const {data,error}=await db.from("loan_applications").select("*").order("created_at",{ascending:false});
+ if(error){$("customerList").textContent="Could not load applications: "+error.message;return}
+ adminApplications=data||[];
+ const approved=adminApplications.filter(a=>String(a.application_status).toLowerCase()==="approved").length;
+ const disbursed=adminApplications.filter(a=>String(a.application_status).toLowerCase()==="disbursed").length;const pending=adminApplications.filter(a=>String(a.application_status||"").toLowerCase()==="pending").length;const rejected=adminApplications.filter(a=>String(a.application_status||"").toLowerCase()==="rejected").length;const total=Math.max(1,adminApplications.length);$("pipelinePending").textContent=pending;$("pipelineApproved").textContent=approved;$("pipelineDisbursed").textContent=disbursed;$("pipelineRejected").textContent=rejected;$("pipelinePendingBar").style.width=(pending/total*100)+"%";$("pipelineApprovedBar").style.width=(approved/total*100)+"%";$("pipelineDisbursedBar").style.width=(disbursed/total*100)+"%";$("pipelineRejectedBar").style.width=(rejected/total*100)+"%";
+ $("adminApplicationTotal").textContent=adminApplications.length;$("adminApprovedTotal").textContent=approved;$("adminDisbursedTotal").textContent=disbursed;$("reportApplications").textContent=adminApplications.length;$("reportPending").textContent=adminApplications.filter(a=>String(a.application_status||"").toLowerCase()==="pending").length;$("reportApproved").textContent=approved;$("reportDisbursed").textContent=disbursed;
+ const recent=adminApplications.slice(0,8);
+ const markup=recent.length?recent.map(a=>`<div class="notice"><b>${esc(a.country)} — ${money(a.amount,a.currency)}</b><p>Application status: ${esc(a.application_status||'Pending')} · Payment: ${esc(a.payment_status||'Pending')}</p><p class="small">User ID: ${esc(a.user_id)}</p><button class="secondary" onclick="showAdminPanel('adminApplicationsPanel',document.querySelector('.admin-side-nav button:nth-child(3)'));openAdminProfile('${esc(a.id)}')">Manage application</button></div>`).join(""):"No applications found.";
+ $("customerList").innerHTML=markup;$("adminApplicationsList").innerHTML=markup;
+ await loadAdminMembers();await loadAdminKyc();await loadAdminPayments();await loadAdminWithdrawals();
+}
+async function loadAdminMembers(){
+ const box=$('adminMembersMessage'),body=$('adminMembersRows');if(!body)return;
+ box.textContent='Loading every registered account…';
+ const {data,error,count}=await db.from('profiles').select('id,email,username,full_name,country,role,created_at,phone',{count:'exact'}).order('created_at',{ascending:false}).limit(1000);
+ if(error){box.textContent='Could not load registered accounts: '+error.message;return;}
+ adminMembers=data||[];$('adminMemberTotal').textContent=String(count??adminMembers.length);
+ renderAdminMembers(adminMembers);
+ box.textContent=`Showing ${adminMembers.length} account(s). This includes customer and administrator profiles.`;
+}
+function renderAdminMembers(rows){
+ const body=$('adminMembersRows');if(!body)return;
+ if(!rows.length){body.innerHTML='<tr><td colspan="7" class="admin-empty">No matching members found.</td></tr>';return;}
+ body.innerHTML=rows.map(m=>`<tr><td><strong>${esc(m.full_name||m.username||'Unnamed member')}</strong><div class="admin-uid">${esc(String(m.id||'').slice(0,12))}…</div></td><td>${esc(m.email||'—')}</td><td>${esc(m.phone||'—')}</td><td>${esc(m.country||'—')}</td><td><span class="admin-role">${esc(m.role||'customer')}</span></td><td>${m.created_at?new Date(m.created_at).toLocaleDateString(): '—'}</td><td><button class="admin-action secondary" onclick="openMemberDetails('${esc(m.id)}')">View details</button></td></tr>`).join('');
+}
+function filterAdminMembers(){
+ const q=($('adminMemberSearch')?.value||'').trim().toLowerCase();
+ const rows=adminMembers.filter(m=>[m.full_name,m.username,m.email,m.phone,m.country,m.role,m.id].some(v=>String(v||'').toLowerCase().includes(q)));
+ renderAdminMembers(rows);$('adminMembersMessage').textContent=`${rows.length} matching account(s) out of ${adminMembers.length}.`;
+}
+function openMemberDetails(id){
+ const m=adminMembers.find(x=>x.id===id);if(!m)return;
+ $('adminMemberDetailsContent').innerHTML=`<div class="admin-detail-grid"><div class="admin-detail-item"><small>Full name</small><strong>${esc(m.full_name||'Not provided')}</strong></div><div class="admin-detail-item"><small>Email address</small><strong>${esc(m.email||'Not provided')}</strong></div><div class="admin-detail-item"><small>Phone</small><strong>${esc(m.phone||'Not provided')}</strong></div><div class="admin-detail-item"><small>Country</small><strong>${esc(m.country||'Not provided')}</strong></div><div class="admin-detail-item"><small>Username</small><strong>${esc(m.username||'Not provided')}</strong></div><div class="admin-detail-item"><small>Account role</small><strong>${esc(m.role||'customer')}</strong></div><div class="admin-detail-item"><small>Registered</small><strong>${m.created_at?new Date(m.created_at).toLocaleString():'Not available'}</strong></div><div class="admin-detail-item"><small>Supabase UID</small><strong class="admin-uid">${esc(m.id)}</strong></div></div><hr><h3>Update member name</h3><label>Full name</label><input id="adminEditMemberName" maxlength="100" value="${esc(m.full_name||'')}" placeholder="Enter corrected full name"><button onclick="saveAdminMemberName('${esc(m.id)}')">Save member name</button><p id="adminEditMemberNameMessage" class="msg"></p><div class="row" style="margin-top:12px"><button onclick="copyMemberUid('${esc(m.id)}')">Copy UID</button><button class="secondary" onclick="viewMemberApplications('${esc(m.id)}')">View applications</button></div>`;
+ $('adminMemberDetails').classList.remove('hidden');$('adminMemberDetails').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function saveAdminMemberName(userId){
+ const input=$("adminEditMemberName"),message=$("adminEditMemberNameMessage");
+ const fullName=input?.value.trim()||"";
+ if(fullName.length<3||fullName.length>100){message.textContent="Enter a full name between 3 and 100 characters.";return}
+ const {error}=await db.from("profiles").update({full_name:fullName}).eq("id",userId);
+ if(error){message.textContent="Name update failed: "+error.message;return}
+ const member=adminMembers.find(x=>x.id===userId);
+ if(member)member.full_name=fullName;
+ renderAdminMembers(adminMembers);
+ message.textContent="Member name updated successfully.";
+ const heading=$("adminMemberDetailsContent").querySelector(".admin-detail-grid .admin-detail-item strong");
+ if(heading)heading.textContent=fullName;
+}
+async function copyMemberUid(id){try{await navigator.clipboard.writeText(id);alert('Member UID copied.')}catch(e){prompt('Copy member UID:',id)}}
+async function viewMemberApplications(userId){
+ const {data,error}=await db.from('loan_applications').select('*').eq('user_id',userId).order('created_at',{ascending:false});
+ if(error){alert('Could not load this member’s applications: '+error.message);return;}
+ const m=adminMembers.find(x=>x.id===userId);$('adminMemberDetailsContent').insertAdjacentHTML('beforeend',`<hr><h3>Applications for ${esc(m?.full_name||m?.email||'member')}</h3>${data?.length?data.map(a=>`<div class="notice"><b>${money(a.amount,a.currency)} — ${esc(a.country||'')}</b><p>Status: ${esc(a.application_status||'Pending')} · Payment: ${esc(a.payment_status||'Pending')}</p><button class="secondary" onclick="showAdminPanel('adminApplicationsPanel',document.querySelector('.admin-side-nav button:nth-child(3)'));openAdminProfile('${esc(a.id)}')">Open application</button></div>`).join(''):'<p>No loan applications for this member.</p>'}`);
+}
+async function getProfile(userId){const {data}=await db.from("profiles").select("*").eq("id",userId).maybeSingle();return data||{}}
+async function loadAdminPayments(){
+ const box=$("adminPaymentList");box.textContent="Loading payment submissions...";const {data,error}=await db.from("payment_submissions").select("*").order("created_at",{ascending:false});
+ if(error){box.textContent="Could not load payment submissions: "+error.message;return}if(!data?.length){box.textContent="No payment submissions yet.";return}box.innerHTML="";
+ for(const p of data){const profile=await getProfile(p.user_id),item=document.createElement("div");item.className="notice";item.innerHTML=`<b>${esc(profile.full_name||"Customer")}</b><p>Email: ${esc(profile.email||"Not available")}</p><p>Payment details: ${esc(p.transaction_reference||"Not provided")}</p><p>Status: <b>${esc(p.status||"Pending")}</b></p><button onclick="updatePaymentSubmission('${esc(p.id)}','Confirmed')">Confirm payment</button><button class="danger" onclick="updatePaymentSubmission('${esc(p.id)}','Rejected')">Reject payment</button>`;box.appendChild(item)}
+}
+async function updatePaymentSubmission(id,status){
+ if(!confirm((status==="Confirmed"?"Confirm only after checking the transaction with the payment provider. ":"")+"Set this payment submission to "+status+"?"))return;
+ const {data:submission,error:readError}=await db.from("payment_submissions").select("application_id,transaction_reference").eq("id",id).maybeSingle();
+ if(readError||!submission){alert("Could not load this payment submission: "+(readError?.message||"Record not found."));return;}
+ const {error}=await db.from("payment_submissions").update({status}).eq("id",id);
+ if(error){alert("Payment update failed: "+error.message);return;}
+ const reference=String(submission.transaction_reference||"");
+ if(submission.application_id&&reference.startsWith("QUALIFICATION FEE")){
+  const {error:appError}=await db.from("loan_applications").update({payment_status:status.toLowerCase()}).eq("id",submission.application_id);
+  if(appError){alert("Payment record updated, but the loan application could not be synchronized: "+appError.message);await loadAdminPayments();return;}
+ }
+ alert("Payment submission updated.");await loadAdminPayments();await loadAdmin();
+}
+function documentMarkup(url,fileType,path){
+ const type=(fileType||"").toLowerCase(),isPdf=type==="application/pdf"||String(path||"").toLowerCase().endsWith(".pdf");
+ if(!url)return '<p>Document link unavailable. Check the private bucket and storage policies.</p>';
+ const safe=esc(url);
+ return isPdf?`<iframe class="document-frame" src="${safe}" title="Uploaded identity document"></iframe><p><a href="${safe}" target="_blank" rel="noopener noreferrer">Open original PDF document</a></p>`:`<img class="preview" src="${safe}" alt="Uploaded identity document" onerror="this.outerHTML='<p>Image preview could not load. Use the original document link below.</p>'"><p><a href="${safe}" target="_blank" rel="noopener noreferrer">Open original document</a></p>`
+}
+async function loadAdminKyc(){
+ const box=$("adminKycList");box.textContent="Loading KYC records...";
+ const {data:records,error}=await db.from("kyc_submissions").select("*").order("created_at",{ascending:false});
+ if(error){box.textContent="Could not load KYC records: "+error.message;return}if(!records?.length){box.textContent="No KYC submissions yet.";return}box.innerHTML="";
+ for(const k of records){
+  const profile=await getProfile(k.user_id);let signedUrl="",linkError="";
+  if(k.storage_path){const {data:link,error}=await db.storage.from("sharekati-kyc").createSignedUrl(k.storage_path,3600);signedUrl=link?.signedUrl||"";linkError=error?.message||""}
+  const item=document.createElement("div");item.className="notice";
+  item.innerHTML=`<b>${esc(profile.full_name||"Customer")}</b><p>Email: ${esc(profile.email||"Not available")}</p><p>Phone: ${esc(profile.phone||"Not available")}</p><p>Country: ${esc(k.country||"Not recorded")}</p><p>ID type: ${esc(k.document_type)}</p><p>ID number: ${esc(k.document_number)}</p><p>Status: <b>${esc(k.status)}</b></p>${documentMarkup(signedUrl,k.file_type,k.storage_path)}${linkError?`<p class="small">Storage error: ${esc(linkError)}</p>`:""}<label>Admin note</label><textarea id="note_${esc(k.id)}" rows="2">${esc(k.admin_note||"")}</textarea><button onclick="updateKycStatus('${esc(k.id)}','Verified')">Verify KYC</button><button class="danger" onclick="updateKycStatus('${esc(k.id)}','Rejected')">Reject KYC</button>`;
+  box.appendChild(item)
+ }
+}
+async function updateKycStatus(id,status){
+ const note=$("note_"+id)?.value.trim()||"";if(!confirm("Change this KYC status to "+status+"?"))return;
+ const {error}=await db.from("kyc_submissions").update({status,admin_note:note}).eq("id",id);
+ if(error){alert("Could not update KYC: "+error.message);return}
+ // Keep the customer-facing KYC state synchronized when a matching application already exists.
+ const {data:k}=await db.from("kyc_submissions").select("user_id").eq("id",id).maybeSingle();
+ if(k?.user_id){await db.from("loan_applications").update({kyc_status:status}).eq("user_id",k.user_id)}
+ alert("KYC status updated.");await loadAdminKyc();await loadAdmin()
+}
+async function loadAdminWithdrawals(){
+ const box=$("adminWithdrawalList");box.textContent="Loading withdrawal requests…";
+ const {data,error}=await db.from("withdrawal_requests").select("*").order("created_at",{ascending:false});
+ if(error){box.textContent="Could not load withdrawals: "+error.message;return;}
+ if(!data?.length){box.textContent="No withdrawal requests yet.";return;}box.innerHTML="";
+ for(const w of data){
+  const profile=await getProfile(w.user_id),feeConfirmed=w.fee_status==="Confirmed",cur=w.currency||"USD";
+  const item=document.createElement("div");item.className="notice";
+  item.innerHTML=`<b>${esc(profile.full_name||"Customer")}</b><p>Email: ${esc(profile.email||"Not available")}</p><p>Withdrawal: <b>${money(w.amount,cur)}</b></p><p>Fee: <b>${money(w.fee_local??w.fee_amount??0,cur)}</b> (${money(w.fee_usd??0,"USD")})</p><p>Fee method: ${esc(w.fee_payment_method||"Not submitted")}</p><p>Fee reference: ${esc(w.fee_reference||"Not submitted")}</p><p>Fee status: <b>${esc(w.fee_status||"Not Submitted")}</b></p><p>Withdrawal status: <b>${esc(w.status||"Pending")}</b></p><p>Payout method: ${esc(w.payment_method||"")} — ${esc(w.destination_details||"")}</p><label>Fee admin note</label><input id="feeAdminNote_${esc(w.id)}" value="${esc(w.fee_admin_note||"")}"><button ${feeConfirmed?"disabled":""} onclick="confirmWithdrawalFee('${esc(w.id)}',true)">Confirm fee</button><button class="danger" ${feeConfirmed?"disabled":""} onclick="confirmWithdrawalFee('${esc(w.id)}',false)">Reject fee</button><label>Payout transaction reference</label><input id="withdrawRef_${esc(w.id)}" value="${esc(w.transaction_reference||"")}" placeholder="Required before marking paid"><label>Admin note</label><textarea id="withdrawNote_${esc(w.id)}" rows="2">${esc(w.admin_note||"")}</textarea><button ${feeConfirmed?"":"disabled"} onclick="updateWithdrawal('${esc(w.id)}','Approved')">Approve withdrawal</button><button ${feeConfirmed?"":"disabled"} onclick="updateWithdrawal('${esc(w.id)}','Paid')">Mark paid</button><button class="danger" onclick="updateWithdrawal('${esc(w.id)}','Rejected')">Reject withdrawal</button>`;
+  box.appendChild(item);
+ }
+}
+
+async function confirmWithdrawalFee(id,confirmIt){
+ const note=$("feeAdminNote_"+id)?.value.trim()||"";
+ if(!confirm((confirmIt?"Confirm":"Reject")+" this withdrawal fee payment?"))return;
+ const patch=confirmIt?{fee_status:"Confirmed",fee_admin_note:note,status:"Fee Confirmed"}:{fee_status:"Rejected",fee_admin_note:note};
+ const {error}=await db.from("withdrawal_requests").update(patch).eq("id",id);
+ if(error){alert("Fee update failed: "+error.message);return;}
+ alert(confirmIt?"Fee confirmed. Withdrawal can now be reviewed.":"Fee rejected.");await loadAdminWithdrawals();
+}
+async function updateWithdrawal(id,status){
+ if(status==="Approved"||status==="Paid"){
+  const {data,error}=await db.from("withdrawal_requests").select("fee_status,status").eq("id",id).maybeSingle();
+  if(error||data?.fee_status!=="Confirmed"){alert("The withdrawal fee must be confirmed before approval or payment.");return;}
+ }
+ if(status==="Paid"&&!confirm("Confirm that the full payout has actually been sent and verified?"))return;
+ if(status!=="Paid"&&!confirm("Set withdrawal status to "+status+"?"))return;
+ const reference=$("withdrawRef_"+id)?.value.trim()||"",note=$("withdrawNote_"+id)?.value.trim()||"";
+ if(status==="Paid"&&!reference){alert("Enter the actual payout transaction reference before marking as paid.");return;}
+ const {error}=await db.from("withdrawal_requests").update({status,transaction_reference:reference,admin_note:note,updated_at:new Date().toISOString()}).eq("id",id);
+ if(error){alert("Update failed: "+error.message);return;}alert("Withdrawal updated.");await loadAdminWithdrawals();
+}
+async function openAdminProfile(id){
+ selectedAdmin=adminApplications.find(a=>a.id===id);if(!selectedAdmin)return;const a=selectedAdmin;
+ const {data:pay}=await db.from("payment_submissions").select("*").eq("application_id",id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:kyc}=await db.from("kyc_submissions").select("*").eq("user_id",a.user_id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const profile=await getProfile(a.user_id);let documentView="Not submitted";
+ if(kyc?.storage_path){const {data:fileLink,error:fileError}=await db.storage.from("sharekati-kyc").createSignedUrl(kyc.storage_path,3600);documentView=fileError?"Unable to create viewing link: "+esc(fileError.message):documentMarkup(fileLink?.signedUrl,kyc.file_type,kyc.storage_path)}
+ $("profileDetails").innerHTML=`<p>Name: <b>${esc(profile.full_name||"Not available")}</b></p><p>Email: ${esc(profile.email||"Not available")}</p><p>Phone: ${esc(profile.phone||"Not available")}</p><p>Country: ${esc(a.country)}</p><p>Loan: ${money(a.amount,a.currency)}</p><p>Qualification fee: ${money(a.qualification_fee,a.currency)}</p><p>Application ID: ${esc(a.id)}</p><p>KYC document: ${kyc?esc(kyc.document_type+" — "+kyc.document_number):"Not submitted"}</p><p>Uploaded document:</p>${documentView}`;
+ $("adminPaymentDetails").textContent=`Application payment reference: ${a.payment_reference||"None"}\nLatest payment submission: ${pay?.transaction_reference||"None"}\nSubmission status: ${pay?.status||"None"}`;
+ $("editApplication").value=a.application_status||"Received";$("editKyc").value=a.kyc_status||"Pending";$("editEligibility").value=String(!!a.eligibility);$("editRefund").value=a.refund_status||"Not Requested";$("editMessage").value=a.admin_message||"";$("adminProfile").classList.remove("hidden");msg("resetMessage","")
+}
+async function confirmPayment(){if(!selectedAdmin)return;if(!confirm("Have you personally verified this payment against the payment provider's transaction record?"))return;const {error}=await db.from("loan_applications").update({payment_status:"confirmed"}).eq("id",selectedAdmin.id);if(error){alert(error.message);return}await db.from("payment_submissions").update({status:"Confirmed"}).eq("application_id",selectedAdmin.id);const id=selectedAdmin.id;await loadAdmin();await openAdminProfile(id)}
+async function rejectPayment(){if(!selectedAdmin)return;if(!confirm("Reject this payment reference?"))return;const {error}=await db.from("loan_applications").update({payment_status:"Rejected"}).eq("id",selectedAdmin.id);if(error){alert(error.message);return}await db.from("payment_submissions").update({status:"Rejected"}).eq("application_id",selectedAdmin.id);const id=selectedAdmin.id;await loadAdmin();await openAdminProfile(id)}
+async function saveProfile(){
+ if(!selectedAdmin)return;const patch={application_status:$("editApplication").value,kyc_status:$("editKyc").value,eligibility:$("editEligibility").value==="true",refund_status:$("editRefund").value,admin_message:$("editMessage").value.trim(),updated_at:new Date().toISOString()};
+ if(patch.eligibility&&patch.kyc_status!=="Verified"){alert("A customer cannot be marked eligible unless KYC is verified.");return}
+ const {error}=await db.from("loan_applications").update(patch).eq("id",selectedAdmin.id);if(error){alert("Save failed: "+error.message);return}
+ await db.from("refund_requests").update({status:patch.refund_status}).eq("application_id",selectedAdmin.id);
+ const id=selectedAdmin.id;await loadAdmin();await openAdminProfile(id);alert("Application updates saved.")
+}
+async function sendCustomerReset(){
+ if(!selectedAdmin)return;const profile=await getProfile(selectedAdmin.user_id),email=profile.email;
+ if(!email){msg("resetMessage","Customer email not found in profile.");return}
+ const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});msg("resetMessage",error?error.message:"Password reset email sent to "+email)
+}
+async function adminLogout(){await db.auth.signOut();currentUser=null;selectedAdmin=null;showAdminLogin()}
+async function init(){
+ const {data:{session}}=await db.auth.getSession();if(!session){currentUser=null;home();return}
+ currentUser=session.user;
+ const {data:p}=await db.from("profiles").select("role").eq("id",session.user.id).maybeSingle();
+ if(p?.role==="admin"){await loadAdmin();show("adminPage")}else await checkCustomerAccess(session.user)
+}
+db.auth.onAuthStateChange(()=>{});init();
+</script>
+</body>
+</html>
